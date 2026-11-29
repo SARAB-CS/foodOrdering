@@ -11,6 +11,55 @@
 <link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Noto+Naskh+Arabic:wght@400;500;700&family=Shippori+Mincho:wght@500;700;800&display=swap" rel="stylesheet">
 
 <style>
+    /* Home Animation */
+
+@keyframes sakuraFade {
+    from {
+        opacity: 0;
+        transform: translateY(35px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.js-reveal .hero-content {
+    opacity: 0;
+}
+
+.js-reveal .hero-content.in-view {
+    animation: sakuraFade 1.2s ease forwards;
+}
+
+/* Service Animation */
+
+.js-reveal .info-card,
+.js-reveal .step,
+.js-reveal .flow-title,
+.js-reveal .van,
+.js-reveal .carton {
+    opacity: 0;
+}
+
+.js-reveal .info-card.in-view,
+.js-reveal .step.in-view,
+.js-reveal .flow-title.in-view,
+.js-reveal .van.in-view,
+.js-reveal .carton.in-view {
+    animation: sakuraFade .8s ease forwards;
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    .js-reveal * {
+        animation: none !important;
+        transition: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+    }
+}
 /* ============ الألوان اليابانية ============ */
 :root {
     --washi:  #F5EFE6;   /* ورق ياباني */
@@ -467,7 +516,11 @@ footer .small { color: #A99C8A; font-size: 14px; margin-top: 10px; }
 </head>
 
 <body>
-
+<script>
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.documentElement.classList.add('js-reveal');
+    }
+</script>
 {{-- ============ الشريط العلوي ============ --}}
 <header>
     <div class="logo">SAKURA <span>桜</span></div>
@@ -751,4 +804,39 @@ footer .small { color: #A99C8A; font-size: 14px; margin-top: 10px; }
 </script>
 
 </body>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    if (!document.documentElement.classList.contains('js-reveal')) {
+        return;
+    }
+
+    const elements = document.querySelectorAll(
+        '.hero-content, .info-card, .step, .flow-title, .van, .carton'
+    );
+
+    if (!('IntersectionObserver' in window)) {
+        elements.forEach(el => el.classList.add('in-view'));
+        return;
+    }
+
+    const observer = new IntersectionObserver(function(entries) {
+
+        entries.forEach(entry => {
+
+            if (entry.isIntersecting) {
+                entry.target.classList.add('in-view');
+                observer.unobserve(entry.target);
+            }
+
+        });
+
+    }, {
+        threshold: 0.15
+    });
+
+    elements.forEach(el => observer.observe(el));
+
+});
+</script>
 </html>
