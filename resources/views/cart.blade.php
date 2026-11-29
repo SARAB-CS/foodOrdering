@@ -643,7 +643,26 @@ $('confirmBtn').addEventListener('click', function () {
     phone.value = normalizeSaudiPhone(phone.value);
     // TODO: عند ربط Laravel، لا تفتحي النافذة إلا بعد نجاح حفظ الطلب من السيرفر.
     // TODO للطالبة التالية: إرسال الطلب للسيرفر، واستبدال هذا الفتح بفتح بعد استجابة ناجحة.
+    fetch('/order', {
+    method: 'POST',
+    headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+    },
+    body: JSON.stringify({
+        phone: phone.value,
+        address: address.value,
+        total: document.getElementById('total').textContent.replace(' SAR', ''),
+        payment_method: document.querySelector('input[name="payment"]:checked').value
+    })
+})
+.then(response => response.json())
+.then(data => {
     $('doneModal').classList.add('open');
+})
+.catch(error => {
+    error.textContent = 'Failed to save order';
+});
 });
 
 $('closeOrderModalBtn').addEventListener('click', function () {

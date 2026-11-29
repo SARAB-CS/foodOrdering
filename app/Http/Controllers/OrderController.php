@@ -16,9 +16,16 @@ class OrderController extends Controller
             'payment_method' => $request->payment_method,
         ]);
 
-        return response()->json([
-            'message' => 'Order saved successfully'
-        ]);
+       return response()->json([
+    'message' => 'Order saved successfully'
+]);
+    }
+
+    public function index()
+    {
+        $orders = Order::all();
+
+        return view('orders', compact('orders'));
     }
 }
 
