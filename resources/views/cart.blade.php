@@ -354,7 +354,7 @@ footer .small { color:#A99C8A; font-size:14px; margin-top:8px; }
         <h2 id="doneModalTitle">تم إتمام الطلب! <span class="en" lang="en" dir="ltr" style="display:block;font-size:21px;color:var(--sumi)">Order Completed!</span></h2>
         <p>شكرًا لاختيارك ساكورا! 🌸</p>
         <p class="en" lang="en" dir="ltr">Thank you for choosing SAKURA!</p>
-        <button type="button" id="closeOrderModalBtn" class="btn">العودة إلى السلة | <span class="en" lang="en" dir="ltr">Back to Cart</span></button>
+       <button type="button" id="closeOrderModalBtn" class="btn">العودة إلى الرئيسية | <span class="en" lang="en" dir="ltr">Back to Home</span></button>
     </div>
 </div>
 
@@ -706,8 +706,7 @@ $('loginModal').addEventListener('click', function (e) {
 });
 
 $('closeOrderModalBtn').addEventListener('click', function () {
-    $('doneModal').classList.remove('open');
-    $('confirmBtn').focus();
+    window.location.href = '{{ route('home') }}';
 });
 
 renderItems();
