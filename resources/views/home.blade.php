@@ -637,7 +637,7 @@ footer .small { color: #A99C8A; font-size: 14px; margin-top: 10px; }
 // ===== نافذة تفاصيل الطبق =====
 (function () {
     var modal = document.getElementById('modal');
-    var price = 0, qty = 1;
+    var price = 0, qty = 1, currentCard = null;
 
     function $(id) { return document.getElementById(id); }
 
@@ -650,6 +650,7 @@ footer .small { color: #A99C8A; font-size: 14px; margin-top: 10px; }
     // فتح النافذة وتعبئتها ببيانات الكرت (من data-*)
     function openModal(card) {
         var d = card.dataset;
+        currentCard = card;
         price = parseFloat(d.price);
         qty = 1;
 
@@ -707,9 +708,28 @@ footer .small { color: #A99C8A; font-size: 14px; margin-top: 10px; }
     $('qPlus').addEventListener('click', function () { qty++; render(); });
     $('qMinus').addEventListener('click', function () { if (qty > 1) { qty--; render(); } });
 
-    // زر السلة (شكلي): يعرض رسالة صغيرة. الطالبة المسؤولة عن السلة تربطه لاحقًا
+    // زر "أضف للسلة": يحفظ الطبق في localStorage (السلة تقرأ منه)
     $('mAdd').addEventListener('click', function () {
-        closeModal();
+        if (!currentCard) return;
+        var d = currentCard.dataset;
+        var cart = [];
+        try { cart = JSON.parse(localStorage.getItem('sakura_cart') || '[]'); } catch (e) { cart = []; }
+
+        var found = cart.find(function (x) { return x.id == d.productId; });
+        if (found) {
+            found.qty += qty;
+        } else {
+            cart.push({
+                id: parseInt(d.productId, 10),
+                ar: d.ar, en: d.en, jp: d.jp,
+                price: parseFloat(d.price),
+                qty: qty,
+                image: d.imgUrl || ''
+            });
+        }
+localStorage.setItem('sakura_cart', JSON.stringify(cart));
+
+closeModal();
         var t = $('toast');
         t.classList.add('show');
         setTimeout(function () { t.classList.remove('show'); }, 2200);

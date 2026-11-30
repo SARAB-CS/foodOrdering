@@ -334,6 +334,19 @@ footer .small { color:#A99C8A; font-size:14px; margin-top:8px; }
     </div>
 </main>
 
+{{-- نافذة: لازم حساب لإتمام الطلب --}}
+<div class="modal" id="loginModal" role="dialog" aria-modal="true" aria-labelledby="loginModalTitle">
+    <div class="modal-box">
+        <div class="seal">桜</div>
+        <h2 id="loginModalTitle">تسجيل الدخول مطلوب <span class="en" lang="en" dir="ltr" style="display:block;font-size:21px;color:var(--sumi)">Login Required</span></h2>
+        <p style="margin:6px 0 0;">إتمام الطلب يتطلب حسابًا.</p>
+        <p class="en" lang="en" dir="ltr" style="margin:2px 0 0;">An account is required to place an order.</p>
+        <a href="{{ route('checkout.login') }}" class="btn" style="display:inline-block;margin-top:22px;text-decoration:none;">تسجيل الدخول | <span class="en" lang="en" dir="ltr">Log in</span></a>
+        <p style="margin:16px 0 0;"><a href="{{ route('register') }}" style="color:var(--torii);text-decoration:none;">إنشاء حساب جديد | Create an account</a></p>
+        <button type="button" id="closeLoginModalBtn" class="btn-sm" style="margin-top:12px;">إغلاق | Close</button>
+    </div>
+</div>
+
 {{-- نافذة إتمام الطلب: TODO عرضها بعد نجاح الحفظ عند ربط النظام --}}
 <div class="modal" id="doneModal" role="dialog" aria-modal="true" aria-labelledby="doneModalTitle">
     <div class="modal-box">
@@ -364,12 +377,10 @@ footer .small { color:#A99C8A; font-size:14px; margin-top:8px; }
 // 4) إظهار رسالة نجاح حقيقية فقط بعد نجاح حفظ الطلب فعليًا.
 // 5) إتمام أي دفع حقيقي في الباك إند؛ اختيار "بطاقة" هنا شكل واجهة فقط.
 // ============================================================
-var items = [
-    // أمثلة للعرض: لا يتم إدراج بقية القائمة في السلة تلقائيًا.
-    { ar: 'السوشي',      en: 'Sushi',      jp: '寿司', price: 28, qty: 1, image: "{{ asset('images/sushi.jpg') }}" },
-    { ar: 'الرامن',      en: 'Ramen',      jp: '拉麺', price: 32, qty: 2, image: "{{ asset('images/ramen.jpg') }}" },
-    { ar: 'شاي الماتشا', en: 'Matcha Tea', jp: '茶',   price: 15, qty: 1, image: "{{ asset('images/matcha-tea.jpg') }}" }
-];
+var IS_LOGGED_IN = @json(auth()->check());
+var items = [];
+try { items = JSON.parse(localStorage.getItem('sakura_cart') || '[]'); } catch (e) { items = []; }
+function saveCart() { localStorage.setItem('sakura_cart', JSON.stringify(items)); }
 
 // ===== صور كل منتجات المنيو (10 منتجات) =====
 // الأسماء مطابقة لقائمة الصور الظاهرة في public/images/ في لقطة GitHub.
@@ -466,6 +477,7 @@ $('cartItems').addEventListener('click', function (e) {
     if (b.dataset.act === 'plus') items[i].qty++;
     if (b.dataset.act === 'minus' && items[i].qty > 1) items[i].qty--;
     if (b.dataset.act === 'remove') items.splice(i, 1);
+    saveCart();
     renderItems();
 });
 
@@ -623,6 +635,10 @@ $('confirmBtn').addEventListener('click', function () {
         error.textContent = 'السلة فارغة | Your cart is empty';
         return;
     }
+    if (!IS_LOGGED_IN) {
+        $('loginModal').classList.add('open');
+        return;
+    }
     if (!updatePhoneStatus()) {
         error.textContent = 'الرجاء إدخال رقم جوال سعودي صحيح.';
         phone.focus();
@@ -641,28 +657,52 @@ $('confirmBtn').addEventListener('click', function () {
 
     // تطبيع الرقم لتتمكن الطالبة المسؤولة عن الطلبات من قراءته لاحقًا.
     phone.value = normalizeSaudiPhone(phone.value);
-    // TODO: عند ربط Laravel، لا تفتحي النافذة إلا بعد نجاح حفظ الطلب من السيرفر.
-    // TODO للطالبة التالية: إرسال الطلب للسيرفر، واستبدال هذا الفتح بفتح بعد استجابة ناجحة.
+    var addr = isDelivery()
+        ? (address.value.trim() || ('Map pin: ' + $('lat').value + ',' + $('lng').value))
+        : 'استلام من الفرع | Pickup';
+
+    $('confirmBtn').disabled = true;
+
     fetch('/order', {
-    method: 'POST',
-    headers: {
-        'Content-Type': 'application/json',
-        'X-CSRF-TOKEN': '{{ csrf_token() }}'
-    },
-    body: JSON.stringify({
-        phone: phone.value,
-        address: address.value,
-        total: document.getElementById('total').textContent.replace(' SAR', ''),
-        payment_method: document.querySelector('input[name="payment"]:checked').value
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-CSRF-TOKEN': '{{ csrf_token() }}'
+        },
+        body: JSON.stringify({
+            phone: phone.value,
+            address: addr,
+            order_type: isDelivery() ? 'delivery' : 'pickup',
+            payment_method: document.querySelector('input[name="payment"]:checked').value,
+            items: items.map(function (it) { return { id: it.id, qty: it.qty }; })
+        })
     })
-})
-.then(response => response.json())
-.then(data => {
-    $('doneModal').classList.add('open');
-})
-.catch(error => {
-    error.textContent = 'Failed to save order';
+    .then(function (res) {
+        if (res.status === 401 || res.status === 419) {
+            window.location.href = '{{ route('checkout.login') }}';
+            throw new Error('auth');
+        }
+        if (!res.ok) throw new Error('failed');
+        return res.json();
+    })
+    .then(function () {
+        items = [];
+        saveCart();
+        renderItems();
+        $('doneModal').classList.add('open');
+    })
+    .catch(function () {
+        $('err').textContent = 'تعذر حفظ الطلب | Failed to save order';
+        $('confirmBtn').disabled = false;
+    });
 });
+
+$('closeLoginModalBtn').addEventListener('click', function () {
+    $('loginModal').classList.remove('open');
+});
+$('loginModal').addEventListener('click', function (e) {
+    if (e.target === this) this.classList.remove('open');
 });
 
 $('closeOrderModalBtn').addEventListener('click', function () {

@@ -220,39 +220,43 @@ footer .small { color:#A99C8A; font-size:14px; margin-top:8px; }
             <h2>طلباتي <span class="en">| My Orders</span></h2>
         </div>
 
-        {{-- الحالة الفارغة: تظهر الحين لأن ما فيه طلبات --}}
-        <div class="empty">
-            <div class="seal">桜</div>
-            <p>ما عندك طلبات بعد</p>
-            <p class="en">You have no orders yet</p>
-            <a href="{{ route('home') }}#menu" class="btn">اطلب الآن | Order Now</a>
-        </div>
+        @php $orders = $orders ?? collect(); @endphp
 
-        {{--
-            ===== للطالبة المسؤولة عن الطلبات =====
-            لما يصير فيه جدول orders، استبدلي الحالة الفارغة بهذا الجدول:
-
-            @forelse($orders as $order)
-                ... صف لكل طلب ...
-            @empty
-                ... الحالة الفارغة ...
-            @endforelse
-
-            شكل الجدول وألوان الحالات (جاهزة في الـ CSS: pending, preparing, delivery, done):
-
+        @forelse($orders as $order)
+            @if($loop->first)
             <div class="table-wrap">
                 <table>
-                    <tr><th>رقم الطلب</th><th>التاريخ</th><th>المجموع</th><th>النوع</th><th>الحالة</th></tr>
+                    <tr>
+                        <th>رقم الطلب | No.</th>
+                        <th>التاريخ | Date</th>
+                        <th>الأطباق | Dishes</th>
+                        <th>المجموع | Total</th>
+                        <th>الدفع | Payment</th>
+                    </tr>
+            @endif
                     <tr>
                         <td>#{{ $order->id }}</td>
-                        <td>{{ $order->created_at->format('Y-m-d') }}</td>
+                        <td>{{ $order->created_at->format('Y-m-d H:i') }}</td>
+                        <td>
+                            @foreach($order->items as $item)
+                                <div>{{ $item->product->name_ar }} | {{ $item->product->name_en }} × {{ $item->qty }}</div>
+                            @endforeach
+                        </td>
                         <td>{{ $order->total }} SAR</td>
-                        <td>توصيل | Delivery</td>
-                        <td><span class="badge pending">قيد المراجعة | Pending</span></td>
+                        <td>{{ $order->payment_method === 'card' ? 'بطاقة | Card' : 'نقدًا | Cash' }}</td>
                     </tr>
+            @if($loop->last)
                 </table>
             </div>
-        --}}
+            @endif
+        @empty
+            <div class="empty">
+                <div class="seal">桜</div>
+                <p>ما عندك طلبات بعد</p>
+                <p class="en">You have no orders yet</p>
+                <a href="{{ route('home') }}#menu" class="btn">اطلب الآن | Order Now</a>
+            </div>
+        @endforelse
     </section>
 
 </main>
@@ -266,4 +270,3 @@ footer .small { color:#A99C8A; font-size:14px; margin-top:8px; }
 
 </body>
 </html>
-
